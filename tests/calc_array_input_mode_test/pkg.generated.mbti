@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/yacc_tests/calc_array_input_mode_test"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn start(Array[(Token, Int32, Int32)], initial_pos? : Int32) -> Int32 raise ParseError
+
+// Errors
+#derive(@debug.Debug)
+pub suberror ParseError {
+  UnexpectedToken(Token, (Int32, Int32), Array[TokenKind])
+  UnexpectedEndOfInput(Int32, Array[TokenKind])
+}
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) enum Token {
+  NUMBER(Int32)
+  PLUS
+  MINUS
+  STAR
+  LPAREN
+  RPAREN
+}
+pub fn Token::kind(Self) -> TokenKind
+
+pub(all) enum TokenKind {
+  TK_NUMBER
+  TK_PLUS
+  TK_MINUS
+  TK_STAR
+  TK_LPAREN
+  TK_RPAREN
+}
+pub impl Show for TokenKind
+pub impl @debug.Debug for TokenKind
+
+// Type aliases
+
+// Traits

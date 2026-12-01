@@ -1,0 +1,17 @@
+name = "moonbitlang/yacc"
+
+version = "0.7.27"
+
+import {
+  "moonbitlang/async@0.22.4",
+}
+
+readme = "README.md"
+
+repository = "https://github.com/moonbitlang/moonyacc"
+
+license = "GPL-2.0-only"
+
+keywords = [ "LR parser", "parser generator", "yacc" ]
+
+description = "A LR(1) parser generator for MoonBit programming language."

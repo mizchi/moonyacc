@@ -1,0 +1,25 @@
+import {
+  "moonbitlang/core/list",
+}
+
+import {
+  "moonbitlang/core/test",
+} for "wbtest"
+
+warnings = "-2-6-text_segment_excceed"
+
+formatter(ignore: [ "binary_search.mbt", "ocaml.mbt" ])
+
+rule(
+  name: "embed",
+  command: "moonx moonbit-community/embed@0.1.1 -- $input -o $output",
+)
+
+dev_build(rule: "embed", input: "binary_search.ml", output: "binary_search.mbt")
+
+rule(
+  name: "moonyacc",
+  command: "moon run --target wasm $mod_dir/.. -- --compress-table --mode json-cst --input-mode pull --force-token-no-payload --force-int-position $input -o $output",
+)
+
+dev_build(rule: "moonyacc", input: "ocaml.mly", output: "ocaml.mbt")

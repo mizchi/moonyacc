@@ -1,0 +1,22 @@
+import {
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/env",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/stdio",
+  "moonbitlang/yacc/driver",
+  "moonbitlang/yacc/codegen",
+  "moonbitlang/yacc/codegen/gen_mbt",
+  "moonbitlang/yacc/codegen/gen_mbt_direct",
+  "moonbitlang/yacc/codegen/gen_mbt_table",
+}
+
+rule(
+  name: "gen_version",
+  command: "moonx moonbit-community/gen_version@0.0.2 -o $output",
+)
+
+dev_build(rule: "gen_version", input: "moon.mod", output: "version.mbt")
+
+supported_targets = "wasm+native"
+
+pkgtype(kind: "executable")

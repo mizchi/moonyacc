@@ -1,0 +1,38 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/yacc_tests/json_cst_action_test"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn leading_empty(Array[(Token, (Int32, Int32), (Int32, Int32))], initial_pos? : (Int32, Int32)) -> @json.Json raise ParseError
+
+pub fn start(Array[(Token, (Int32, Int32), (Int32, Int32))], initial_pos? : (Int32, Int32)) -> @json.Json raise ParseError
+
+// Errors
+pub suberror ParseError {
+  UnexpectedToken(Token, ((Int32, Int32), (Int32, Int32)), Array[TokenKind])
+  UnexpectedEndOfInput((Int32, Int32), Array[TokenKind])
+}
+
+// Types and methods
+pub(all) enum Token {
+  NUMBER(Int32)
+  MARK
+  EOF
+}
+pub fn Token::kind(Self) -> TokenKind
+
+pub(all) enum TokenKind {
+  TK_NUMBER
+  TK_MARK
+  TK_EOF
+}
+pub impl Show for TokenKind
+pub impl @debug.Debug for TokenKind
+
+// Type aliases
+
+// Traits

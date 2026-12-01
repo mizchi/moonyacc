@@ -1,0 +1,17 @@
+import {
+  "moonbitlang/yacc/grm",
+  "moonbitlang/yacc/parser",
+  "moonbitlang/yacc/codegen",
+  "moonbitlang/yacc/lr1",
+  "moonbitlang/yacc/util/logger_with_cursor",
+  "moonbitlang/yacc/elab",
+  "moonbitlang/yacc/desugar",
+  "moonbitlang/yacc/driver/util",
+  "moonbitlang/yacc/ast",
+}
+
+import {
+  "moonbitlang/yacc/codegen/gen_mbt",
+  "moonbitlang/yacc/codegen/gen_mbt_direct",
+  "moonbitlang/yacc/codegen/gen_mbt_table",
+} for "test"

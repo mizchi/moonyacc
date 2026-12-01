@@ -1,0 +1,12 @@
+import {
+  "moonbitlang/core/list",
+}
+
+formatter(ignore: [ "calc.mbt" ])
+
+rule(
+  name: "moonyacc",
+  command: "moon run --target wasm $mod_dir/.. -- $input --input-mode array -o $output",
+)
+
+dev_build(rule: "moonyacc", input: "calc.mbty", output: "calc.mbt")

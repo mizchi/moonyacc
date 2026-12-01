@@ -1,0 +1,219 @@
+// Copyright (C) 2025 International Digital Economy Academy
+//
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; version 2.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+///|
+struct T[K, V] {
+  mut bucket : FixedArray[Entry[K, V]?]
+  mut entry : Entry[K, V]?
+  mut bitmask : Int32
+  mut size : Int32
+}
+
+///|
+priv struct Entry[K, V] {
+  mut value : V
+  mut psl : Int32
+  key : K
+  hash : Int32
+  prev : Entry[K, V]?
+}
+
+///|
+/// Capacity must be a power of 2.
+pub fn[K, V] new(capacity~ : Int32) -> T[K, V] {
+  let bucket = FixedArray::make(capacity, None)
+  { bucket, entry: None, bitmask: capacity - 1, size: 0, }
+}
+
+///|
+pub fn[K, V] T::size(self : T[K, V]) -> Int32 {
+  self.size
+}
+
+// ///|
+// pub fn[K, V] T::iter(self : T[K, V]) -> Iter[(K, V)] {
+//   Iter::new(fn(yield_) {
+//     loop self.entry {
+//       None => IterContinue
+//       Some(entry) =>
+//         match yield_((entry.key, entry.value)) {
+//           IterEnd => return IterEnd
+//           IterContinue => continue entry.prev
+//         }
+//     }
+//   })
+// }
+
+///|
+pub fn[K, V] T::iter(self : T[K, V]) -> Iter[(K, V)] {
+  let mut current_entry = self.entry
+  Iter(fn() {
+    if current_entry is Some(entry) {
+      current_entry = entry.prev
+      return Some((entry.key, entry.value))
+    } else {
+      return None
+    }
+  })
+}
+
+///|
+// pub fn[K, V] T::iter2(self : T[K, V]) -> Iter2[K, V] {
+//   Iter2::new(fn(yield_) {
+//     loop self.entry {
+//       None => IterContinue
+//       Some(entry) =>
+//         match yield_(entry.key, entry.value) {
+//           IterEnd => return IterEnd
+//           IterContinue => continue entry.prev
+//         }
+//     }
+//   })
+// }
+
+pub fn[K, V] T::iterator2(self : T[K, V]) -> Iter2[K, V] {
+  let mut current_entry = self.entry
+  Iter2(
+    Iter(fn() {
+      if current_entry is Some(entry) {
+        current_entry = entry.prev
+        return Some((entry.key, entry.value))
+      } else {
+        return None
+      }
+    }),
+  )
+}
+
+///|
+pub fn[K : Hash + Eq, V] T::get(self : T[K, V], key : K) -> V? {
+  self.get_entry_with_hash(key, Hash::hash(key)).map(entry => entry.value)
+}
+
+///|
+pub fn[K : Hash + Eq, V] T::contains(self : T[K, V], key : K) -> Bool {
+  self.get_entry_with_hash(key, Hash::hash(key)) is Some(_)
+}
+
+///|
+fn[K : Eq, V] T::get_entry_with_hash(
+  self : T[K, V],
+  key : K,
+  hash : Int32,
+) -> Entry[K, V]? {
+  let bucket = self.bucket
+  let bitmask = self.bitmask
+  let ideal_index = hash & bitmask
+  for index = ideal_index {
+    match bucket[index] {
+      None => break None
+      Some(entry) => {
+        if entry.hash == hash && entry.key == key {
+          break Some(entry)
+        }
+        if index - ideal_index > entry.psl {
+          break None
+        }
+        continue (index + 1) & bitmask
+      }
+    }
+  }
+}
+
+///|
+pub fn[K : Hash + Eq, V] T::get_or_init(
+  self : T[K, V],
+  key : K,
+  init : (K) -> V,
+) -> V {
+  let hash = Hash::hash(key)
+  match self.get_entry_with_hash(key, hash) {
+    Some(entry) => entry.value
+    None => {
+      if self.size > self.bitmask / 2 {
+        self.grow()
+      }
+      let value = init(key)
+      let entry = { value, psl: 0, key, hash, prev: self.entry, }
+      self.entry = Some(entry)
+      self.size += 1
+      self.put_entry(hash & self.bitmask, self.bitmask, entry)
+      value
+    }
+  }
+}
+
+///|
+pub fn[K : Hash + Eq, V] T::set(self : T[K, V], key : K, value : V) -> Unit {
+  let hash = Hash::hash(key)
+  match self.get_entry_with_hash(key, hash) {
+    Some(entry) => entry.value = value
+    None => {
+      if self.size > self.bitmask / 2 {
+        self.grow()
+      }
+      let entry = { value, psl: 0, key, hash, prev: self.entry, }
+      self.entry = Some(entry)
+      self.size += 1
+      self.put_entry(hash & self.bitmask, self.bitmask, entry)
+    }
+  }
+}
+
+///|
+fn[K, V] T::grow(self : T[K, V]) -> Unit {
+  let capacity = (self.bitmask + 1) * 2
+  let bitmask = capacity - 1
+  let bucket = FixedArray::make(capacity, None)
+  self.bucket = bucket
+  self.bitmask = bitmask
+  for entry = self.entry {
+    match entry {
+      None => break ()
+      Some(entry) => {
+        entry.psl = 0
+        self.put_entry(entry.hash & bitmask, bitmask, entry)
+        continue entry.prev
+      }
+    }
+  }
+}
+
+///|
+fn[K, V] T::put_entry(
+  self : T[K, V],
+  index : Int32,
+  bitmask : Int32,
+  entry : Entry[K, V],
+) -> Unit {
+  let bucket = self.bucket
+  for index = index, entry = entry {
+    match bucket[index] {
+      None => {
+        bucket[index] = Some(entry)
+        break
+      }
+      Some(old_entry) => {
+        let entry = if entry.psl > old_entry.psl {
+          bucket[index] = Some(entry)
+          old_entry
+        } else {
+          entry
+        }
+        entry.psl += 1
+        continue (index + 1) & bitmask, entry
+      }
+    }
+  }
+}

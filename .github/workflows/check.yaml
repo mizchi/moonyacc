@@ -8,6 +8,11 @@ on:
       - main
   pull_request:
 
+env:
+  MOON_COLLECT_REF_CYCLE: "1"
+  MOON_WASM_NEW_ALLOCATOR: "1"
+  MOON_COVE_REPORT_ENABLED: "1"
+
 jobs:
   check:
     strategy:
@@ -15,44 +20,48 @@ jobs:
         os:
           - ubuntu-latest
           - macos-latest
-          # - windows-latest
+          - windows-latest
       fail-fast: false
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 1
-      
+
       - name: Setup Moon
-        uses: illusory0x0/setup-moonbit@v0.1.0
+        uses: moonbit-community/setup-moonbit@main
         with: 
           version: stable
+
+      - name: Setup MSVC
+        if: ${{ runner.os == 'Windows' }}
+        uses: ilammy/msvc-dev-cmd@v1
 
       - name: moon version
         run: |
           moon version --all
+          moonrun --version
 
-      - name: install module dependencies
+      - name: moon update
         run: |
           moon update
-          moon install
 
       - name: moon check
-        run: moon check --deny-warn
+        run: |
+          moon check --deny-warn
+          moon -C tests check --deny-warn
 
       - name: moon info
         run: |
           moon info --target all
+          moon -C tests info --target all
           git diff --exit-code
 
       - name: moon fmt
         run: |
           moon fmt
+          moon -C tests fmt
           git diff --exit-code
-
-      - name: Setup MSVC
-        if: ${{ runner.os == 'Windows' }}
-        uses: ilammy/msvc-dev-cmd@v1
 
       - name: Set ulimit on unix
         if: ${{ runner.os != 'Windows' }}
@@ -63,20 +72,5 @@ jobs:
         run: |
           moon test --target all
           moon test --target all --release
-
-  moon-json-format-check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: check `moon.*.json` format
-        shell: bash
-        run: |
-          _passed=0;
-          for f in $(find . -type f -name "moon.*.json"); do
-            if ! jq '.' $f > /dev/null; then
-              echo $f;
-              _passed=1;
-            fi
-          done
-          (exit $_passed)
+          moon -C tests test --target all
+          moon -C tests test --target all --release
